@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clean Multi-Design Morphing Animation</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: #000; overflow: hidden; user-select: none; }
+        #canvas_3d { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas_3d"></canvas>
+
+    <script>
+        const canvas3d = document.getElementById('canvas_3d');
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 7;
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const PARTICLE_COUNT = 150000;
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(PARTICLE_COUNT * 3);
+        const colors = new Float32Array(PARTICLE_COUNT * 3);
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            positions[i * 3] = (Math.random() - 0.5) * 10;
+            positions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+
+            colors[i * 3] = Math.random();
+            colors[i * 3 + 1] = Math.random() * 0.5 + 0.5;
+            colors[i * 3 + 2] = 1.0;
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: 0.03,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.9,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        const particleSystem = new THREE.Points(geometry, material);
+        scene.add(particleSystem);
+
+        const clock = new THREE.Clock();
+
+        function updateParticleStructures(time) {
+            const posAttr = particleSystem.geometry.attributes.position;
+            const posArray = posAttr.array;
+
+            // প্রতি ২ সেকেন্ড পর পর ডিজাইন সম্পূর্ণ পরিবর্তিত হবে (মোট ৫টি ডিজাইন: 0 থেকে 4)
+            let structureIndex = Math.floor(time / 2) % 5;
+
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const i3 = i * 3;
+                let tx = 0, ty = 0, tz = 0;
+
+                if (structureIndex === 0) {
+                    // ডিজাইন ১: গ্লোয়িং স্ফিয়ার ভর্টেক্স
+                    const u = (i / PARTICLE_COUNT) * Math.PI * 2 * 50;
+                    const v = Math.acos((i % 1000) / 500 - 1);
+                    const r = 2.5 + Math.sin(time * 3 + i * 0.001) * 0.4;
+                    tx = r * Math.sin(v) * Math.cos(u + time * 0.5);
+                    ty = r * Math.sin(v) * Math.sin(u + time * 0.5);
+                    tz = r * Math.cos(v);
+                } 
+                else if (structureIndex === 1) {
+                    // ডিজাইন ২: গ্যালাক্সি স্পাইরাল রিং
+                    const angle = (i / PARTICLE_COUNT) * Math.PI * 30 + time * 2;
+                    const r = 0.5 + Math.pow(i / PARTICLE_COUNT, 0.5) * 3.5;
+                    tx = Math.cos(angle) * r;
+                    ty = (Math.random() - 0.5) * 0.6 / r;
+                    tz = Math.sin(angle) * r;
+                } 
+                else if (structureIndex === 2) {
+                    // ডিজাইন ৩: সাইবার ডিএনএ হেলিক্স
+                    const t = (i / PARTICLE_COUNT) * Math.PI * 16 + time * 3;
+                    const strand = (i % 2 === 0) ? 1 : -1;
+                    tx = Math.cos(t) * 2.2;
+                    ty = (((i % 1000) / 1000) * 6.0 - 3.0);
+                    tz = strand * Math.sin(t) * 2.2;
+                } 
+                else if (structureIndex === 3) {
+                    // ডিজাইন ৪: প্লাজমা ওয়েভ টানেল
+                    const angle = (i / PARTICLE_COUNT) * Math.PI * 25 + time * 4;
+                    const r = 1.8 + Math.sin(time * 2 + i * 0.002) * 0.8;
+                    tx = Math.cos(angle) * r;
+                    ty = Math.sin(angle) * r;
+                    tz = ((i % 1000) / 1000) * 6.0 - 3.0 + Math.sin(time) * 1.0;
+                }
+                else if (structureIndex === 4) {
+                    // ডিজাইন ৫: ইনফিনিট লিসাজু রিবন
+                    const t = (i / PARTICLE_COUNT) * Math.PI * 10 + time * 2;
+                    tx = Math.sin(t * 2) * 2.5;
+                    ty = Math.sin(t * 3) * 2.5;
+                    tz = Math.cos(t) * 1.8;
+                }
+
+                // স্মুথ ট্রানজিশনের মাধ্যমে রূপ বদল হবে
+                posArray[i3] += (tx - posArray[i3]) * 0.1;
+                posArray[i3 + 1] += (ty - posArray[i3 + 1]) * 0.1;
+                posArray[i3 + 2] += (tz - posArray[i3 + 2]) * 0.1;
+            }
+            posAttr.needsUpdate = true;
+
+            particleSystem.rotation.y = time * 0.3;
+            particleSystem.rotation.x = Math.sin(time * 0.2) * 0.2;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+            updateParticleStructures(elapsedTime);
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+        });
+
+        animate();
+    </script>
+</body>
+</html>
